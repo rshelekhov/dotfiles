@@ -37,10 +37,10 @@ Rex keeps a pane at least 4 rows tall, whatever the split ratio, so each row has
 `statusline.sh` also prints Claude Code's status line:
 
 ```
-10x · Opus 5.5 medium ⚡ · dotfiles:main* · ctx 45% · cache 52m · 5h 44% · wk 41%
+10x · Opus 5.5 medium ⚡ · dotfiles:main · ctx 45% · cache 52m · 5h 44% · wk 41%
 ```
 
-account · model, effort, ⚡ in fast mode · repo:branch (`*` uncommitted) · context used ·
+account · model, effort, ⚡ in fast mode · repo:branch · context used ·
 minutes until the prompt cache goes cold · 5-hour and weekly limits.
 
 ## Files
