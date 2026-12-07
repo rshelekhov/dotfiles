@@ -5,6 +5,7 @@
 | In the repo | Symlink |
 |---|---|
 | `rex/init.lua` | `~/.config/rex/init.lua` |
+| `rex/tab-status/` | `~/.config/rex/tab-status` (tab status panel: agent limits, Linear issue, dev servers; see [tab-status/README.md](tab-status/README.md)) |
 
 ## Setup
 

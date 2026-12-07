@@ -20,3 +20,9 @@ rex.bind("ctrl+6", "pane.send_key", { key = "ctrl+shift+6" })  -- 0x36-0x40000 -
 rex.bind("ctrl+7", "pane.send_key", { key = "ctrl+shift+-" })  -- 0x37-0x40000 -> 0x1f
 rex.bind("ctrl+8", "pane.send_key", { key = "backspace" })     -- 0x38-0x40000 -> 0x7f
 rex.bind("ctrl+-", "pane.send_key", { key = "ctrl+shift+-" })  -- 0x2d-0x40000 -> 0x1f
+
+-- Tab status panel: agent limits, Linear issue, dev servers (~/.config/rex/tab-status, see its README.md)
+dofile(os.getenv("HOME") .. "/.config/rex/tab-status/tab-status.lua")
+rex.bind("cmd+shift+u", "tab_status")
+rex.bind("cmd+shift+l", "tab_open_issue")
+rex.bind("cmd+shift+o", "tab_open_server")
