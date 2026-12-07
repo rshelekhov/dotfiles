@@ -164,6 +164,7 @@ draw() {
   hint+=" · q close"
   rows+=(" "$'\033[2m'"$hint"$'\033[0m')
   WANT_ROWS=${#rows[@]}   # fit() sizes the pane to these lines
+  rows_drawn=$WANT_ROWS
   printf '\033[H\033[2J'
   for ((i = 0; i < ${#rows[@]} && i < LINES; i++)); do
     [ "$i" -gt 0 ] && printf '\n'
@@ -190,6 +191,9 @@ while :; do
   IFS= read -rsn1 -t "$INTERVAL" k
   case "$k" in
     q) exit 0 ;;
+    r) # Show that it heard the key, then re-read everything, Linear included.
+       printf '\033[%d;1H\033[2K \033[2mrefreshing…\033[0m' "$rows_drawn"
+       TAB_STATUS_FORCE=1 draw; continue ;;
     l) [ -n "$issue_url" ] && open "$issue_url" ;;
     o) [ -n "$server_url" ] && open "$server_url" ;;
   esac

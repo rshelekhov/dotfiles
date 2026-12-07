@@ -7,7 +7,8 @@
 #   linear.sh list           the saved workspaces and their team keys
 #   linear.sh forget-key [WORKSPACE]   delete one workspace's key, or all
 #   linear.sh issue KEY      print the cached issue (e.g. ABC-123) as JSON; fetch
-#                            it in the background when the cache is old
+#                            it in the background when the cache is old, or
+#                            right away with TAB_STATUS_FORCE=1
 #
 # Each key is a Keychain item, service "tab-status-linear", account = the
 # workspace's URL key. Which workspace an issue is in comes from its team key
@@ -161,7 +162,9 @@ issue() {
   now=$(date +%s)
   fetched=$(jq -r '.fetched_at // 0' "$f" 2>/dev/null || echo 0); fetched=${fetched:-0}
   tried=$(jq -r '.tried_at // 0' "$f" 2>/dev/null || echo 0); tried=${tried:-0}
-  if [ $((now - fetched)) -ge $FRESH ] && [ $((now - tried)) -ge $RETRY ]; then
+  if [ -n "$TAB_STATUS_FORCE" ]; then
+    fetch "$id"   # the panel's r key: fetch now and wait for it
+  elif [ $((now - fetched)) -ge $FRESH ] && [ $((now - tried)) -ge $RETRY ]; then
     if [ -r "$f" ]; then (fetch "$id" &) >/dev/null 2>&1; else fetch "$id"; fi
   fi
   cat "$f" 2>/dev/null

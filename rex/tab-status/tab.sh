@@ -6,7 +6,8 @@
 #        the focused pane first; ABC must be a team of a saved Linear workspace.
 # ports: TCP ports the tab's programs listen on. Ports held by Claude Code or
 #        by what it starts directly (MCP servers) are left out; a dev server an
-#        agent starts through a shell is kept.
+#        agent starts through a shell is kept, also after that agent's session
+#        ended (no terminal left, running inside one of the tab's git repos).
 #
 # Usage: tab.sh   (inside the panel, which has REX_BLOCK)
 
@@ -43,7 +44,7 @@ dev_process() {
 # A short name for the server: a known tool in its command line, else the program.
 server_name() {
   local cmd; cmd=$(ps -o command= -p "$1" 2>/dev/null)
-  for t in next vite astro remix nuxt storybook wrangler webpack expo uvicorn gunicorn rails django flask hugo jekyll; do
+  for t in next vite astro remix nuxt storybook wrangler webpack expo tsx nodemon nest uvicorn gunicorn rails django flask hugo jekyll; do
     case "$cmd" in *"$t"*) echo "$t"; return ;; esac
   done
   echo "${2:-server}"
@@ -66,26 +67,60 @@ issue_key() {
   done
 }
 
-key=""; ports="[]"; seen=" "
+blockdir=${XDG_CACHE_HOME:-$HOME/.cache}/tab-status/blocks
+key=""; ports="[]"; seen=" "; roots=""
+add_port() { # PORT PID NAME
+  case "$seen" in *" $1 "*) return ;; esac
+  seen="$seen$1 "
+  ports=$(jq -c --argjson p "$1" --arg n "$(server_name "$2" "$3")" '. + [{port: $p, name: $n}]' <<<"$ports")
+}
 for b in $blocks; do
-  if [ -z "$key" ]; then
-    cwd=$(rex block call -b "$b" process 2>/dev/null | jq -r '.foreground.cwd // .child.cwd // empty')
-    if [ -n "$cwd" ] && [ -d "$cwd" ]; then
+  # Where Claude Code in this block works now (statusline.sh writes it while
+  # claude is in the foreground), then the foreground process's own cwd.
+  proc=$(rex block call -b "$b" process 2>/dev/null)
+  cwds=$(jq -r '.foreground.cwd // .child.cwd // empty' <<<"$proc")
+  if [ "$(jq -r '.foreground.argv0 // empty' <<<"$proc")" = claude ]; then
+    f="$blockdir/$(printf '%s' "$b" | tr -c 'A-Za-z0-9._-' _)"
+    [ -r "$f" ] && cwds="$(cat "$f")"$'\n'"$cwds"
+  fi
+  while IFS= read -r cwd; do
+    [ -n "$cwd" ] && [ -d "$cwd" ] || continue
+    top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
+    [ -n "$top" ] && case "$roots" in *"$top"$'\n'*) ;; *) roots="$roots$top"$'\n' ;; esac
+    if [ -z "$key" ]; then
       branch=$(git -C "$cwd" symbolic-ref --short -q HEAD 2>/dev/null)
       key=$(issue_key "$branch")
     fi
-  fi
+  done <<<"$cwds"
   while IFS=$'\t' read -r port pid pname; do
     [ -n "$port" ] || continue
-    case "$seen" in *" $port "*) continue ;; esac
     dev_process "$pid" || continue
-    seen="$seen$port "
-    ports=$(jq -c --argjson p "$port" --arg n "$(server_name "$pid" "$pname")" '. + [{port: $p, name: $n}]' <<<"$ports")
+    add_port "$port" "$pid" "$pname"
   done < <(rex block call -b "$b" ports 2>/dev/null | jq -r '
     (.processes // []) as $ps
     | .ports[]? | select(.protocol == "tcp")
     | . as $p | [$p.port, $p.pid, (first($ps[] | select(.pid == $p.pid) | .name) // "")] | @tsv')
 done
+
+# Dev servers that outlived the terminal that started them (an agent's
+# background `pnpm dev` after its session ended): no terminal of their own, so
+# Rex can't tie them to a block. Kept when they run inside a repo of this tab.
+if [ -n "$roots" ]; then
+  listen=$(lsof -nP -iTCP -sTCP:LISTEN -Fpcn 2>/dev/null | awk '
+    /^p/ { pid = substr($0, 2) } /^c/ { cmd = substr($0, 2) }
+    /^n/ { n = substr($0, 2); sub(/.*:/, "", n); print pid "\t" n "\t" cmd }' | sort -u)
+  while IFS=$'\t' read -r pid port pname; do
+    [ -n "$port" ] || continue
+    case "$seen" in *" $port "*) continue ;; esac
+    [ "$(ps -o tty= -p "$pid" 2>/dev/null | tr -d ' ')" = "??" ] || continue
+    pcwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+    [ -n "$pcwd" ] || continue
+    while IFS= read -r r; do
+      [ -n "$r" ] || continue
+      case "$pcwd/" in "$r"/*) add_port "$port" "$pid" "$pname"; break ;; esac
+    done <<<"$roots"
+  done <<<"$listen"
+fi
 
 issue=null
 [ -n "$key" ] && issue=$("$here/linear.sh" issue "$key" 2>/dev/null)
