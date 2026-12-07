@@ -1,5 +1,5 @@
 #!/bin/sh
-# Claude Code statusLine for both accounts (settings.json is shared).
+# Claude Code statusLine for every claude account in accounts.sh (settings.json is shared).
 #
 # After every answer Claude Code passes the session's state on stdin, rate_limits
 # included (5-hour and weekly used_percentage and resets_at). This
@@ -19,8 +19,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 dir=${dir%/}
 name=""
-while read -r n d; do
-  [ -n "$n" ] || continue
+while read -r n t d; do
+  [ -n "$n" ] && [ "$t" = claude ] || continue
   [ "${d%/}" = "$dir" ] && { name=$n; break; }
 done <<ACC
 $TAB_STATUS_ACCOUNTS
@@ -44,7 +44,7 @@ ACC
   fi
   tmp=$(mktemp "$cache/.$name.XXXXXX") || exit 0
   if jq -n --argjson rl "$rl" --argjson u "$updated" --argjson s "$now" --arg d "$dir" \
-      '{config_dir: $d, updated_at: $u, seen_at: $s, rate_limits: $rl}' >"$tmp"; then
+      '{tool: "claude", config_dir: $d, updated_at: $u, seen_at: $s, rate_limits: $rl}' >"$tmp"; then
     mv "$tmp" "$f"
   else
     rm -f "$tmp"
