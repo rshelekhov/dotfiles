@@ -3,7 +3,7 @@
 A strip along the bottom of every Rex tab, one line per topic:
 
 ```
- claude  5h 0% · 3h11m   week 33% · 3d 19h (1h ago)  │  10x  5h 58% · 3h11m   week 43% · 3d 19h
+ Madappgang  5h 0% · 3h11m   week 33% · 3d 19h (1h ago)  │  10x-labs  5h 58% · 3h11m   week 43% · 3d 19h
  ABC-123  Add the inbox page · In Progress
  localhost:3000 next  ·  localhost:5173 vite
  r refresh · ⌘⇧L issue · ⌘⇧O :3000 · q close
@@ -37,7 +37,7 @@ Rex keeps a pane at least 4 rows tall, whatever the split ratio, so each row has
 `statusline.sh` also prints Claude Code's status line:
 
 ```
-10x · Opus 5.5 medium ⚡ · dotfiles:main · ctx 45% · cache 52m · 5h 44% · wk 41%
+10x-labs · Opus 5.5 medium ⚡ · dotfiles:main · ctx 45% · cache 52m · 5h 44% · wk 41%
 ```
 
 account · model, effort, ⚡ in fast mode · repo:branch · context used ·

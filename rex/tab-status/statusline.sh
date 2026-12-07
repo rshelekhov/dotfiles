@@ -23,7 +23,7 @@ while read -r n d; do
   [ -n "$n" ] || continue
   [ "${d%/}" = "$dir" ] && { name=$n; break; }
 done <<ACC
-$REX_LIMITS_ACCOUNTS
+$TAB_STATUS_ACCOUNTS
 ACC
 [ -n "$name" ] || name=$(basename "$dir" | tr -c 'A-Za-z0-9._-\n' _)
 

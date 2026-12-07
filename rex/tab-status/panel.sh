@@ -25,7 +25,7 @@ issue_url=""; server_url=""
 
 accounts() {
   . "$here/accounts.sh"
-  printf '%s\n' "$REX_LIMITS_ACCOUNTS" | while read -r n d; do
+  printf '%s\n' "$TAB_STATUS_ACCOUNTS" | while read -r n d; do
     [ -n "$n" ] || continue
     data=$(jq -c . "$cache/$n.json" 2>/dev/null) || data=null
     [ -n "$data" ] || data=null
@@ -178,9 +178,15 @@ trap ':' WINCH   # interrupts the read below, so a resize redraws at once
 printf '\033[?25l\033[?7l'   # hide the cursor, no line wrap
 stty -echo 2>/dev/null
 
+# bash keeps this script's functions in memory: when panel.sh changes on disk,
+# start the new version in place.
+self="$here/$(basename "$0")"
+version=$(stat -f %m "$self" 2>/dev/null)
+
 sleep 0.3
 draw; fit
 while :; do
+  [ "$(stat -f %m "$self" 2>/dev/null)" = "$version" ] || exec bash "$self" "$@"
   IFS= read -rsn1 -t "$INTERVAL" k
   case "$k" in
     q) exit 0 ;;
