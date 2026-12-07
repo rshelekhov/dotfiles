@@ -26,3 +26,13 @@
 - Never use `mcp__claude-in-chrome__*` tools.
 - Available gstack skills: `/plan-ceo-review`, `/plan-eng-review`, `/review`, `/ship`, `/browse`, `/qa`, `/qa-only`, `/setup-browser-cookies`, `/retro`.
 
+
+## "Подключи телефон" (testing on my Android)
+
+When I say "подключи телефон" / "connect the phone", do it without asking — my Pixel 9a is plugged in by USB:
+
+1. `adb devices` (adb from `brew install --cask android-platform-tools`; install it if missing). `unauthorized` → tell me to unlock the phone and tap Allow on "Allow USB debugging?" (if no prompt: Developer options → Revoke ADB debugging authorizations, replug). No device → tell me to check the cable / USB debugging.
+2. `adb reverse tcp:<port> tcp:<port>` for the project's frontend dev port (3000 if unsure; also the backend port if the frontend calls it directly instead of through a proxy). Start the dev server if it isn't running — local only, never `--host`.
+3. Open it on the phone: `adb shell am start -a android.intent.action.VIEW -d http://localhost:<port> com.android.chrome`.
+
+Never go via Wi-Fi/LAN IP (VPN blocks it) or a browser's `chrome://inspect` port forwarding. The reverse is lost on replug — just re-run step 2.

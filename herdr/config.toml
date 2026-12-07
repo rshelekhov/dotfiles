@@ -15,10 +15,13 @@ panel_bg      = "#131721"  # pane area and tab bar background, slightly lighter 
 sidebar_width = 36
 sidebar_min_width = 32
 sidebar_max_width = 48
-# Claude limits as one line right of the tabs (instead of repeating them on every agent)
+# Claude limits right of the tabs (instead of repeating them on every agent).
+# One entry per account: herdr cuts each entry at 80 chars, both accounts together are ~95.
 tab_bar_right = [
-  { type = "command", command = "~/.config/herdr/claude-usage.sh", interval_seconds = 30, timeout_seconds = 3 },
+  { type = "command", command = "~/.config/herdr/claude-usage.sh MAG", interval_seconds = 30, timeout_seconds = 3 },
+  { type = "command", command = "~/.config/herdr/claude-usage.sh 10x", interval_seconds = 30, timeout_seconds = 3 },
 ]
+tab_bar_right_separator = "  │  "
 agent_panel_sort = "priority"  # attention queue: agents waiting for you first (owned by me, not the plugin)
 # Sidebar as on herdr.dev: status dots, name + caption, blank row between entries
 
