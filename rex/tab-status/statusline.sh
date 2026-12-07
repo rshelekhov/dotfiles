@@ -69,6 +69,17 @@ if [ -n "$cwd" ] && [ -d "$cwd" ]; then
   fi
 fi
 
+# Claude Code's working folder for the Rex panel of this tab (tab.sh): the
+# process's own cwd is where claude was started, not where it works now.
+if [ -n "$REX_BLOCK" ] && [ -n "$cwd" ]; then
+  (
+    d=${XDG_CACHE_HOME:-$HOME/.cache}/tab-status/blocks
+    mkdir -p "$d"
+    f="$d/$(printf '%s' "$REX_BLOCK" | tr -c 'A-Za-z0-9._-' _)"
+    [ "$(cat "$f" 2>/dev/null)" = "$cwd" ] || printf '%s' "$cwd" >"$f"
+  ) >/dev/null 2>&1
+fi
+
 printf '%s' "$input" | jq -rj --arg acct "$name" --argjson now "$(date +%s)" \
     --arg place "$place" --arg branch "$branch" '
   def C($c; $s): "\u001b[\($c)m\($s)\u001b[0m";
