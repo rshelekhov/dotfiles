@@ -40,6 +40,9 @@ lines() {
     --argjson width "${COLUMNS:-80}" --argjson stale "$STALE" '
     def C($c; $s): "\u001b[\($c)m\($s)\u001b[0m";
     def plain: gsub("\u001b\\[[0-9;]*m"; "") | gsub("\u001b]8;;[^\u001b]*\u001b\\\\"; "") | length;
+    # Text from outside (Linear titles, process names) never reaches the
+    # terminal with control characters: no escape sequences can be injected.
+    def clean: tostring | gsub("[\u0000-\u001f\u007f-\u009f]"; "");
     # OSC 8 hyperlink: clickable in Rex.
     def link($url; $text): if $url == null or $url == "" then $text
       else "\u001b]8;;\($url)\u001b\\\($text)\u001b]8;;\u001b\\" end;
@@ -97,12 +100,14 @@ lines() {
       | if $is == null then " " + C("2"; "no Linear issue in this tab'"'"'s branch")
         else
           ($is.data // {}) as $d | ($d.issue) as $i
-          | " " + link($i.url?; C("1"; $is.key)) + "  "
+          | ($i.url? // "" | clean | if startswith("https://linear.app/") then . else "" end) as $url
+          | " " + link($url; C("1"; $is.key | clean)) + "  "
           + (if $i != null then
-               (" · " + $i.state.name) as $st
+               ($i.state.name | clean) as $sname
+               | (" · " + $sname) as $st
                | ($width - ($is.key | length) - 3 - ($st | length) - 12) as $room
-               | ($i.title | cut([$room, 10] | max))
-                 + C("2"; " · ") + C(state_color($i.state.type); $i.state.name)
+               | ($i.title | clean | cut([$room, 10] | max))
+                 + C("2"; " · ") + C(state_color($i.state.type); $sname)
                  + (if $d.error and ($now - ($d.fetched_at // $now)) > 1200
                     then " " + C("2;3"; "(\(ago($now - $d.fetched_at)) ago)") else "" end)
              elif $d.error == "nokey" then C("2"; "for the title: Command Palette → Linear: Set API Key")
@@ -115,11 +120,11 @@ lines() {
     def servers_line:
       ($tab.ports // []) as $p
       | if ($p | length) == 0 then " " + C("2"; "no dev servers in this tab")
-        else " " + ([$p[] | link("http://localhost:\(.port)"; C("36;4"; "localhost:\(.port)")) + " " + C("2"; .name | ascii_downcase)]
+        else " " + ([$p[] | link("http://localhost:\(.port)"; C("36;4"; "localhost:\(.port)")) + " " + C("2"; .name | clean | ascii_downcase)]
                      | join(C("2"; "  ·  "))) end;
 
     limits, issue_line, servers_line,
-    "URLS\t\($tab.issue.data.issue.url // "")\t\(if ($tab.ports // []) | length > 0 then "http://localhost:\($tab.ports[0].port)" else "" end)"
+    "URLS\t\($tab.issue.data.issue.url // "" | clean | if startswith("https://linear.app/") then . else "" end)\t\(if ($tab.ports // []) | length > 0 then "http://localhost:\($tab.ports[0].port)" else "" end)"
   ' 2>/dev/null || printf ' \033[2mpanel: cannot read data\033[0m\nURLS\t\t\n'
 }
 

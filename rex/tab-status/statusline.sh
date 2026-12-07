@@ -53,7 +53,8 @@ ACC
 
 # 2. The status line.
 # Folder and git branch (* = uncommitted changes). No optional locks, so this
-# never blocks git commands an agent runs in the same repo.
+# never blocks git commands an agent runs in the same repo. fsmonitor is off:
+# a repo's own config (core.fsmonitor) must not run commands from here.
 cwd=$(printf '%s' "$input" | jq -r '.workspace.current_dir // .cwd // empty' 2>/dev/null)
 place=""; branch=""; dirty=""
 if [ -n "$cwd" ] && [ -d "$cwd" ]; then
@@ -62,7 +63,8 @@ if [ -n "$cwd" ] && [ -d "$cwd" ]; then
   if [ -n "$top" ]; then
     place=$(basename "$top")
     branch=$(git -C "$cwd" symbolic-ref --short -q HEAD 2>/dev/null || git -C "$cwd" rev-parse --short HEAD 2>/dev/null)
-    [ -n "$(git -C "$cwd" status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] && dirty="*"
+    [ -n "$(git -c core.fsmonitor=false -c core.untrackedCache=false -C "$cwd" \
+      status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] && dirty="*"
   else
     place=$(basename "$cwd")
   fi
