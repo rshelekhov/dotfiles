@@ -1,9 +1,9 @@
-# tab-status: Rex tab panel with Claude limits, Linear issue, dev servers
+# tab-status: Rex tab panel with Claude Code and Codex limits, Linear issue, dev servers
 
 A strip along the bottom of every Rex tab, one line per topic:
 
 ```
- Madappgang  5h 0% · 3h11m   week 33% · 3d 19h (1h ago)  │  10x-labs  5h 58% · 3h11m   week 43% · 3d 19h
+ Madappgang codex  week 0% · 6d 23h  │  10x-labs claude  5h 58% · 3h11m   week 43% · 3d 19h
  ABC-123  Add the inbox page · In Progress
  localhost:3000 next  ·  localhost:5173 vite
  r refresh · ⌘⇧L issue · ⌘⇧O :3000 · q close
@@ -11,7 +11,8 @@ A strip along the bottom of every Rex tab, one line per topic:
 
 Rex keeps a pane at least 4 rows tall, whatever the split ratio, so each row has a job.
 
-1. **Claude Code limits** of every account in `accounts.sh`: 5-hour and weekly use and time to reset.
+1. **Limits** of every account in `accounts.sh`, Claude Code or Codex: 5-hour and weekly use and time to
+   reset. A window the plan doesn't have (Codex plans without a 5-hour one) is left out.
    80%+ yellow, 95%+ red. Numbers unchanged for 30 minutes get `(1h ago)`; a window whose reset time has
    passed shows `0%`. Narrow panes get `5h 58% 3h11m  wk 43% 3d19h`, then `58%/43%`.
 2. **Linear issue** of this tab: the first `ABC-123` in the git branch of the tab's panes (focused pane first),
@@ -21,10 +22,16 @@ Rex keeps a pane at least 4 rows tall, whatever the split ratio, so each row has
 
 ## Where the data comes from
 
-- **Limits**: only from Claude Code. After every answer it passes the session's `rate_limits` to its
+- **Claude Code limits**: after every answer Claude Code passes the session's `rate_limits` to its
   statusLine command; `statusline.sh` is that command and saves them to `~/.cache/tab-status/<name>.json`
   by `CLAUDE_CONFIG_DIR`. No login is read, nothing goes over the network. An account's numbers update only
   while it has a running session; until then the panel shows the last ones with their age.
+- **Codex limits**: Codex has no statusLine, so `codex.sh` asks Codex itself: it starts `codex app-server`
+  with that account's `CODEX_HOME` and calls `account/rateLimits/read` (what `/status` shows). It asks only
+  after Codex's own databases in `CODEX_HOME` record thread activity since the last ask (at most every
+  5 minutes), once when there is no cache yet, and at once on `r`. Never while Codex is idle: the numbers
+  change only when it is used, and the panel counts down the reset times itself. Codex uses its own login; nothing of it passes through the script. Same
+  cache file and shape; if Codex doesn't answer, the last numbers stay with their age.
 - **Linear**: Linear's official GraphQL API with your personal API keys, one per Linear workspace, each in
   the macOS Keychain (service `tab-status-linear`, account = the workspace's URL key), saved by
   **Linear: Set API Key** (run it once per workspace). The issue's team key (`ABC` of `ABC-123`) picks the
@@ -47,7 +54,8 @@ minutes until the prompt cache goes cold · 5-hour and weekly limits.
 
 | File | What |
 |---|---|
-| `accounts.sh` | the accounts, `NAME CONFIG_DIR` per line, in display order. Add an account here |
+| `accounts.sh` | the accounts, `NAME TOOL DIR` per line (`claude` + `CLAUDE_CONFIG_DIR`, or `codex` + `CODEX_HOME`), in display order. Add an account here |
+| `codex.sh` | asks `codex app-server` for a Codex account's limits, fills the same cache |
 | `statusline.sh` | Claude Code statusLine: fills the limits cache, prints the status line |
 | `panel.sh` | the strip (bash + jq), redraws every 10 s |
 | `tab.sh` | this tab's Linear issue key and dev servers, as JSON |

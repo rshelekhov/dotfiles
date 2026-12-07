@@ -5,8 +5,8 @@
 #   localhost:3000 next  ·  localhost:5173 vite      (clickable, OSC 8 links)
 #   r refresh · ⌘⇧L issue · ⌘⇧O :3000 · q close
 #
-# 1. Claude Code limits per account, from ~/.cache/tab-status/<name>.json, which
-#    statusline.sh fills from what Claude Code passes its statusLine. Numbers older
+# 1. Limits per account (accounts.sh), from ~/.cache/tab-status/<name>.json, which
+#    statusline.sh fills for Claude Code and codex.sh for Codex. Numbers older
 #    than STALE get "(2h ago)"; a window whose reset time has passed shows 0%.
 # 2. The Linear issue in the git branch of this tab's panes (tab.sh, linear.sh).
 # 3. Dev servers this tab's programs listen on (tab.sh).
@@ -25,11 +25,17 @@ issue_url=""; server_url=""
 
 accounts() {
   . "$here/accounts.sh"
-  printf '%s\n' "$TAB_STATUS_ACCOUNTS" | while read -r n d; do
+  printf '%s\n' "$TAB_STATUS_ACCOUNTS" | while read -r n t d; do
     [ -n "$n" ] || continue
+    # Codex has no statusLine: codex.sh asks it in the background after Codex
+    # was used (at most every 5 min), never while it is idle; on r, wait for it.
+    if [ "$t" = codex ]; then
+      if [ -n "$TAB_STATUS_FORCE" ]; then "$here/codex.sh" "$n" "$d" >/dev/null 2>&1
+      else ("$here/codex.sh" "$n" "$d" &) >/dev/null 2>&1; fi
+    fi
     data=$(jq -c . "$cache/$n.json" 2>/dev/null) || data=null
     [ -n "$data" ] || data=null
-    jq -cn --arg n "$n" --argjson d "$data" '{name: $n, d: $d}' 2>/dev/null
+    jq -cn --arg n "$n" --arg t "$t" --argjson d "$data" '{name: $n, tool: $t, d: $d}' 2>/dev/null
   done | jq -cs .
 }
 
@@ -69,8 +75,11 @@ lines() {
         + (if $s == null then ""
            elif $tier == 0 then " " + C("2"; "·") + " " + C("36"; left($s; " "))
            else " " + C("36"; left($s; "")) end);
+    # A window the account has none of (Codex plans without a 5-hour one) is left out.
+    def has($w): $w != null and $w.used_percentage != null;
     def acct($x; $tier):
-      $x.d as $d | C("1"; $x.name) as $n
+      $x.d as $d
+      | C("1"; $x.name) + (if $tier == 2 then "" else " " + C("2"; $x.tool) end) as $n
       | if $d == null or $d.rate_limits == null then
           $n + " " + C("2"; (if $tier == 2 then "—" else "no data yet" end))
         else
@@ -79,12 +88,15 @@ lines() {
           | (if $age > $stale then
                " " + C("2;3"; (if $tier == 0 then "(\(ago($age)) ago)" else "(\(ago($age)))" end))
              else "" end) as $old
-          | if $tier == 0 then
-              $n + "  " + slot("5h"; $rl.five_hour; 0) + "   " + slot("week"; $rl.seven_day; 0) + $old
+          | [["5h", "week", "wk", $rl.five_hour], ["week", "week", "wk", $rl.seven_day]]
+            | map(select(has(.[3]))) as $ws
+          | if ($ws | length) == 0 then $n + " " + C("2"; (if $tier == 2 then "—" else "no data yet" end))
+            elif $tier == 0 then
+              $n + "  " + ([$ws[] | slot(.[0]; .[3]; 0)] | join("   ")) + $old
             elif $tier == 1 then
-              $n + " " + slot("5h"; $rl.five_hour; 1) + "  " + slot("wk"; $rl.seven_day; 1) + $old
+              $n + " " + ([$ws[] | slot(.[2]; .[3]; 1)] | join("  ")) + $old
             else
-              $n + " " + pc(win($rl.five_hour)[0]) + C("2"; "/") + pc(win($rl.seven_day)[0])
+              $n + " " + ([$ws[] | pc(win(.[3])[0])] | join(C("2"; "/")))
             end
         end;
     def limits:
@@ -191,7 +203,7 @@ while :; do
   IFS= read -rsn1 -t "$INTERVAL" k
   case "$k" in
     q) exit 0 ;;
-    r) # Show that it heard the key, then re-read everything, Linear included.
+    r) # Show that it heard the key, then re-read everything, Linear and Codex included.
        printf '\033[%d;1H\033[2K \033[2mrefreshing…\033[0m' "$rows_drawn"
        TAB_STATUS_FORCE=1 draw; continue ;;
     l) [ -n "$issue_url" ] && open "$issue_url" ;;
