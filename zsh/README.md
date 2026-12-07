@@ -5,6 +5,7 @@ Portable zsh snippets. Sourced from `~/.zshrc`.
 ## Layout
 
 - `node-env.zsh` — Node.js env vars (disables happy-eyeballs for Tailscale exit node compatibility)
+- `claude-accounts.zsh` — `claude-10x` alias (second Claude Code account via `CLAUDE_CONFIG_DIR=~/.claude-10x`) and the `herdr-10x` workspace helper
 
 ## Setup on a new machine
 
