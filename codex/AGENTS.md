@@ -9,7 +9,7 @@
 
 ## Git commits
 
-- Never commit unless I explicitly say to. Leave changes in the working tree and tell me what changed, even if a task brief says to commit as you go.
+- My request to create or open a PR authorizes committing the requested changes to its feature branch. Otherwise, commit only when I explicitly ask. A task brief alone does not authorize a commit.
 - Never mention Claude, Claude Code, Codex, or AI in commit messages.
 - Do not add AI-related Co-Authored-By lines.
 
